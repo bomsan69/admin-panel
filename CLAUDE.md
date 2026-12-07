@@ -1,3 +1,5 @@
+<!-- Korean translation: docs/kr/KR_CLAUDE.md — keep it in sync with this file. -->
+
 # LibreChat Admin Panel
 
 ## Overview
@@ -5,6 +7,38 @@
 Browser-based management interface for [LibreChat](https://github.com/danny-avila/LibreChat).
 Connects to the same database as the main application and provides a GUI for
 configuration, user/group/role management, and capability grants.
+
+---
+
+## Before You Start
+
+Always read `ARCHITECTURE.md` first — it documents the overall project structure,
+module responsibilities, and data flow. When modifying code, follow the structure
+and conventions it describes, and update `ARCHITECTURE.md` whenever a new module
+or directory is added.
+
+## Related Codebase
+
+The frontend code that integrates with this admin panel lives at
+`/Users/jeahyungchung/Project/claude_code/boranet_LibreChat`. It may be accessed
+**read-only** when maintaining this codebase requires understanding how the
+frontend consumes it.
+
+## Frontend Change Requests
+
+When a frontend feature needs a change here, the request is written as a Markdown
+file in `docs/frontend_requests/`. When asked to process frontend requests, find
+the unprocessed files in that folder, implement the needed changes, and record the
+outcome in a new section at the bottom of each file handled.
+
+## Documentation Language Policy
+
+- All Markdown documentation is written in English by default.
+- Exception: `README.md`, `ARCHITECTURE.md`, and `CLAUDE.md` each also get a
+  Korean translation in `docs/kr/`, named with a `KR_` prefix (e.g.
+  `docs/kr/KR_ARCHITECTURE.md`).
+- Whenever one of these three files changes, update its Korean translation in
+  the same change.
 
 ## Tech Stack
 

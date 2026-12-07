@@ -1,3 +1,5 @@
+<!-- Korean translation: docs/kr/KR_README.md — keep it in sync with this file. -->
+
 # LibreChat Admin Panel
 
 A browser-based management interface for [LibreChat](https://github.com/danny-avila/LibreChat). It connects to the same database as the main application and provides a GUI for tasks that would otherwise require editing `librechat.yaml` directly.
