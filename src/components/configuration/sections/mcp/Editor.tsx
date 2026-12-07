@@ -19,8 +19,8 @@ import { renderCollectionEntryFields, renderInlineField, toFieldId } from '../..
 import { RecordObjectField } from '../../fields/RecordObjectField';
 import { SecretNotSentNotice } from '../../fields/SecretField';
 import { UnknownSettings } from '../../UnknownSettings';
+import { TransportSelect } from './TransportSelect';
 import { InstructionsField } from './Instructions';
-import { TransportSelect } from './Transport';
 import { labelForPath } from '../../meta';
 import { McpAuthMethod } from './Method';
 import { McpFieldGroup } from './Group';
