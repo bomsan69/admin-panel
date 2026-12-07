@@ -1,8 +1,7 @@
 /**
  * Server functions for user management.
  *
- * Calls the LibreChat Admin API (/api/admin/users) for list, search, and delete.
- * Create user is not yet wired.
+ * Calls the LibreChat Admin API (/api/admin/users) for list, search, create, and delete.
  */
 
 import { z } from 'zod';
@@ -33,16 +32,39 @@ export const usersQueryOptions = queryOptions({
   staleTime: 30_000,
 });
 
+/**
+ * Creates a user directly (no invite email, no pending-approval step): the
+ * admin sets the initial password, and the account is marked verified
+ * server-side. Reuses the same registration path as the CLI bootstrap script,
+ * so password hashing/validation stays identical to the self-service flow it
+ * replaces.
+ */
 export const createUserFn = createServerFn({ method: 'POST' })
   .validator(
     z.object({
       name: z.string().min(1),
       email: z.string().email(),
+      password: z.string().min(1),
+      username: z.string().optional(),
       role: z.nativeEnum(SystemRoles),
     }),
   )
-  .handler(async (): Promise<{ user: TUser }> => {
-    throw new Error('Not implemented: createUserFn');
+  .handler(async ({ data }): Promise<{ user: TUser }> => {
+    const response = await apiFetch('/api/admin/users', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: data.email,
+        password: data.password,
+        name: data.name,
+        role: data.role,
+        ...(data.username && { username: data.username }),
+      }),
+    });
+    if (!response.ok) {
+      await extractApiError(response, 'Failed to create user');
+    }
+    const user = (await response.json()) as TUser;
+    return { user };
   });
 
 /** The admin users API's reply when the user to delete no longer exists. */

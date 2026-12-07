@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { SystemRoles } from 'librechat-data-provider';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type * as t from '@/types';
+import { PasswordInput } from '@/components/PasswordInput';
 import { notifySuccess, notifyError } from '@/utils';
 import { FormDialog } from '@/components/shared';
 import { createUserFn } from '@/server';
@@ -12,17 +13,27 @@ export function CreateUserDialog({ open, onClose }: t.CreateUserDialogProps) {
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState<SystemRoles>(SystemRoles.USER);
   const [error, setError] = useState('');
 
   const mutation = useMutation({
     mutationFn: async ({ name: submittedName }: { name: string }) => {
-      await createUserFn({ data: { name: submittedName, email, role } });
+      await createUserFn({
+        data: {
+          name: submittedName,
+          email,
+          password,
+          role,
+          ...(username.trim() && { username: username.trim() }),
+        },
+      });
       return { name: submittedName };
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      notifySuccess(localize('com_toast_user_invited', { name: data.name }));
+      notifySuccess(localize('com_toast_user_created', { name: data.name }));
       resetAndClose();
     },
     onError: (err: Error) => notifyError(err.message),
@@ -31,6 +42,8 @@ export function CreateUserDialog({ open, onClose }: t.CreateUserDialogProps) {
   const resetAndClose = () => {
     setName('');
     setEmail('');
+    setUsername('');
+    setPassword('');
     setRole(SystemRoles.USER);
     setError('');
     onClose();
@@ -46,6 +59,10 @@ export function CreateUserDialog({ open, onClose }: t.CreateUserDialogProps) {
       setError(localize('com_users_email_required'));
       return;
     }
+    if (!password.trim()) {
+      setError(localize('com_users_password_required'));
+      return;
+    }
     mutation.mutate({ name });
   };
 
@@ -54,7 +71,7 @@ export function CreateUserDialog({ open, onClose }: t.CreateUserDialogProps) {
       open={open}
       title={localize('com_users_add')}
       submitLabel={localize('com_users_add')}
-      submitDisabled={!name.trim() || !email.trim()}
+      submitDisabled={!name.trim() || !email.trim() || !password.trim()}
       saving={mutation.isPending}
       error={error}
       onSubmit={doSubmit}
@@ -87,6 +104,29 @@ export function CreateUserDialog({ open, onClose }: t.CreateUserDialogProps) {
           className="rounded-lg border border-(--cui-color-stroke-default) bg-(--cui-color-background-default) px-3 py-2 text-sm text-(--cui-color-text-default) placeholder:text-(--cui-color-text-disabled)"
         />
       </div>
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor="user-username"
+          className="text-sm font-medium text-(--cui-color-text-default)"
+        >
+          {localize('com_users_username_label')}
+        </label>
+        <input
+          id="user-username"
+          type="text"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          placeholder={localize('com_users_username_placeholder')}
+          className="rounded-lg border border-(--cui-color-stroke-default) bg-(--cui-color-background-default) px-3 py-2 text-sm text-(--cui-color-text-default) placeholder:text-(--cui-color-text-disabled)"
+        />
+      </div>
+      <PasswordInput
+        label={localize('com_users_password_label')}
+        autoComplete="new-password"
+        placeholder={localize('com_users_password_placeholder')}
+        value={password}
+        onChange={(value) => setPassword(value)}
+      />
       <div className="flex flex-col gap-1.5">
         <label htmlFor="user-role" className="text-sm font-medium text-(--cui-color-text-default)">
           {localize('com_users_role_label')}

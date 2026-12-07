@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SystemRoles } from 'librechat-data-provider';
 import { USER_DELETE_UNAVAILABLE } from '@/constants';
 
 const apiFetchMock = vi.fn();
@@ -18,7 +19,7 @@ vi.mock('@tanstack/react-start', () => ({
   }),
 }));
 
-import { deleteUserFn } from './users';
+import { createUserFn, deleteUserFn } from './users';
 
 function reply(status: number, body: object): Response {
   return new Response(JSON.stringify(body), { status });
@@ -26,8 +27,75 @@ function reply(status: number, body: object): Response {
 
 const remove = () => deleteUserFn({ data: { id: 'u 1' } });
 
+const create = (overrides: Partial<Parameters<typeof createUserFn>[0]['data']> = {}) =>
+  createUserFn({
+    data: {
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      password: 'correct-horse-battery-staple',
+      role: SystemRoles.USER,
+      ...overrides,
+    },
+  });
+
 beforeEach(() => {
   apiFetchMock.mockReset();
+});
+
+describe('createUserFn', () => {
+  it('creates the user through the admin users API', async () => {
+    const created = {
+      id: 'u1',
+      name: 'Ada Lovelace',
+      username: '',
+      email: 'ada@example.com',
+      avatar: '',
+      role: 'USER',
+      provider: 'local',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+    apiFetchMock.mockResolvedValue(reply(201, created));
+    await expect(create()).resolves.toEqual({ user: created });
+    expect(apiFetchMock).toHaveBeenCalledWith('/api/admin/users', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'ada@example.com',
+        password: 'correct-horse-battery-staple',
+        name: 'Ada Lovelace',
+        role: 'USER',
+      }),
+    });
+  });
+
+  it('includes a non-empty username in the request body', async () => {
+    apiFetchMock.mockResolvedValue(reply(201, {}));
+    await create({ username: 'ada' });
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      '/api/admin/users',
+      expect.objectContaining({
+        body: JSON.stringify({
+          email: 'ada@example.com',
+          password: 'correct-horse-battery-staple',
+          name: 'Ada Lovelace',
+          role: 'USER',
+          username: 'ada',
+        }),
+      }),
+    );
+  });
+
+  it('fails with the admin API message on a duplicate email', async () => {
+    apiFetchMock.mockResolvedValue(reply(409, { error: 'A user with that email already exists' }));
+    await expect(create()).rejects.toThrow('A user with that email already exists');
+  });
+
+  it('fails with the admin API message when the email domain is not allowed', async () => {
+    apiFetchMock.mockResolvedValue(
+      reply(403, { error: 'Registration from this domain is not allowed' }),
+    );
+    await expect(create()).rejects.toThrow('Registration from this domain is not allowed');
+  });
 });
 
 describe('deleteUserFn', () => {
